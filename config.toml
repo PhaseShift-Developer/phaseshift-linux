@@ -1,0 +1,8 @@
+[customizations.installer.kickstart]
+contents = """
+lang en_US.UTF-8
+keyboard us
+timezone UTC
+rootpw --lock
+network --device=link --bootproto=dhcp --onboot=on --activate
+"""

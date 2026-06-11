@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=PhaseShift Welcome
+Comment=PhaseShift Linux first run setup
+Exec=/usr/bin/phaseshift-welcome
+Terminal=false
+Type=Application

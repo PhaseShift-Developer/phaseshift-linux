@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# phaseshift-quote — terminal startup quote
+# Source this from .bashrc or .zshrc
+
+QUOTES=(
+    "\"The scheduler knows what it's doing. Probably.\""
+    "\"Works on our machine. Shipping it.\""
+    "\"NVIDIA support: functional. Relationship: complicated.\""
+    "\"Wayland is the default. X11 is the memory.\""
+    "\"Frame pacing ritual complete.\""
+    "\"rm -rf / does not delete the void.\""
+    "\"It worked in the VM.\""
+    "\"The Wayland compositor handles it.\" — Every bug report"
+    "\"This config file is self-documenting.\" — Lie"
+    "\"My dotfiles are my autobiography.\""
+    "\"git blame reveals the truth. git rebase hides it.\""
+    "\"PipeWire understands you better than you understand PipeWire.\""
+    "\"The kernel is not angry. It is just very specific.\""
+    "\"I just wanted to play games.\" — Every Arch user, eventually"
+    "\"NVIDIA: working as designed. Design: questionable.\""
+    "\"Entropy within acceptable range. For now.\""
+    "\"Tux is watching. This is a feature.\""
+    "\"Compositor crashed. Session recovered. Nobody noticed. This was planned.\""
+    "\"GPU is emotional today. Benchmark anyway.\""
+    "\"Shader compilation sacrifice accepted.\""
+)
+
+idx=$(( RANDOM % ${#QUOTES[@]} ))
+echo -e "\033[2m  ${QUOTES[$idx]}\033[0m"
+echo

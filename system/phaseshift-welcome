@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# phaseshift-welcome — first run setup
+set -euo pipefail
+
+MARKER="$HOME/.config/phaseshift-welcome-done"
+
+[[ -f "$MARKER" ]] && exit 0
+
+# Set wallpaper first
+plasma-apply-wallpaperimage /usr/share/wallpapers/phaseshift-default.png 2>/dev/null || true
+
+# Wait for KDE to settle
+sleep 3
+
+# Welcome dialog
+kdialog \
+    --title "PhaseShift Linux" \
+    --msgbox "PhaseShift Linux 0.1 \"Entanglement\"'e hoş geldin.\n\nSistem hazır. Entropy nominal.\n\nReality is just a suggestion." \
+    2>/dev/null || true
+
+# Gaming tools
+RESULT=$(kdialog \
+    --title "PhaseShift — Gaming Araçları" \
+    --checklist "Hangi araçları kurmak istersin?" \
+    "steam"      "Steam"              true  \
+    "protonup"   "ProtonUp-Qt"        true  \
+    "heroic"     "Heroic Launcher"    true  \
+    "bottles"    "Bottles"            false \
+    "discord"    "Discord"            true  \
+    "spotify"    "Spotify"            false \
+    "chrome"     "Google Chrome"      false \
+    "sober"      "Sober (Roblox)"     false \
+    "tuxfishing" "Tux Fishing"        true  \
+    2>/dev/null) || { touch "$MARKER"; exit 0; }
+
+[[ -z "$RESULT" ]] && { touch "$MARKER"; exit 0; }
+
+# Install selected
+for pkg in $RESULT; do
+    pkg=$(echo "$pkg" | tr -d '"')
+    case "$pkg" in
+        steam)      flatpak install --noninteractive -y flathub com.valvesoftware.Steam ;;
+        protonup)   flatpak install --noninteractive -y flathub net.davidotek.pupgui2 ;;
+        heroic)     flatpak install --noninteractive -y flathub com.heroicgameslauncher.hgl ;;
+        bottles)    flatpak install --noninteractive -y flathub com.usebottles.bottles ;;
+        discord)    flatpak install --noninteractive -y flathub com.discordapp.Discord ;;
+        spotify)    flatpak install --noninteractive -y flathub com.spotify.Client ;;
+        chrome)     flatpak install --noninteractive -y flathub com.google.Chrome ;;
+        sober)      flatpak install --noninteractive -y flathub org.vinegarhq.Sober ;;
+        tuxfishing) flatpak install --noninteractive -y flathub org.tuxfishing.TuxFishing ;;
+    esac
+done
+
+touch "$MARKER"
+
+kdialog \
+    --title "PhaseShift Linux" \
+    --msgbox "Kurulum tamamlandı.\n\nFrame pacing ritüeli tamamlandı.\n\nReality is just a suggestion." \
+    2>/dev/null || true

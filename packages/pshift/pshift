@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+# pshift — PhaseShift Linux package manager wrapper
+# A thin layer over rpm-ostree with opinions.
+
+set -euo pipefail
+
+VIOLET="\033[38;5;135m"
+CYAN="\033[38;5;87m"
+RESET="\033[0m"
+BOLD="\033[1m"
+DIM="\033[2m"
+
+VERSION="0.1.0"
+
+log()     { echo -e "${CYAN}pshift${RESET} $*"; }
+info()    { echo -e "${DIM}       $*${RESET}"; }
+warn()    { echo -e "${VIOLET}  warn${RESET}  $*"; }
+header()  { echo -e "\n${BOLD}${VIOLET}$*${RESET}\n"; }
+die()     { echo -e "\n  error  $*" >&2; exit 1; }
+
+startup_quote() {
+    local quotes=(
+        "bağımlılıklar müzakere aşamasında."
+        "gerçeklik katmanı yükleniyor."
+        "paketler evrenle uyum sağlıyor."
+        "entropi hesaplanıyor. sabırlı olun."
+        "bu işlem tahmin edilenden uzun sürebilir. ya da kısa. belirsiz."
+        "rpm-ostree ile diplomatik görüşme başlatıldı."
+        "atom işlemi hazırlanıyor. geri dönüş mevcut."
+        "sistem bütünlüğü korunuyor. bu bir vaat."
+        "paket bağımlılık grafiği oluşturuluyor. komplex ama güzel."
+        "Tux onaylıyor."
+    )
+    local idx=$(( RANDOM % ${#quotes[@]} ))
+    info "${quotes[$idx]}"
+}
+
+check_root() {
+    if [[ $EUID -ne 0 ]] && ! command -v rpm-ostree &>/dev/null; then
+        die "rpm-ostree bulunamadı. Bu sistem PhaseShift değil mi?"
+    fi
+}
+
+cmd_install() {
+    local packages=("$@")
+    [[ ${#packages[@]} -eq 0 ]] && die "Ne kurmak istediğinizi belirtmediniz."
+
+    header "pshift install"
+    startup_quote
+    echo
+
+    # Special commentary for known packages
+    for pkg in "${packages[@]}"; do
+        case "$pkg" in
+            nvidia*|akmod-nvidia*)
+                warn "NVIDIA paketi algılandı."
+                info "Bu macerali olacak. Hazır olun."
+                info "Wayland uyumu: deneysel ama çalışan."
+                echo
+                ;;
+            steam*)
+                warn "Steam kurulmak isteniyor."
+                info "32-bit bağımlılıklar devreye giriyor."
+                info "libcurl bu konuda görüş bildirdi. dinlemedik."
+                echo
+                ;;
+            discord*|com.discordapp*)
+                log "Discord paketi."
+                info "Electron tabanlı uygulamalara hoş geldiniz."
+                info "RAM kullanımı beklentilerinizi karşılayacaktır. yani: yüksek."
+                echo
+                ;;
+            vim|neovim)
+                log "Editör tercihiniz kaydedildi."
+                info "Bu seçim hakkında yorum yapmıyoruz."
+                echo
+                ;;
+            emacs)
+                log "Emacs."
+                info "İşletim sistemi içinde işletim sistemi."
+                info "PhaseShift zaten bir işletim sistemi."
+                info "Şimdi ne olacağını bilmiyoruz."
+                echo
+                ;;
+        esac
+    done
+
+    log "Kurulum başlatılıyor: ${packages[*]}"
+    echo
+    rpm-ostree install "${packages[@]}"
+    echo
+    log "Kurulum tamamlandı."
+    info "Değişiklikler bir sonraki önyüklemede aktif olacak."
+    info "Ya da şimdi: sudo systemctl reboot"
+}
+
+cmd_remove() {
+    local packages=("$@")
+    [[ ${#packages[@]} -eq 0 ]] && die "Ne kaldırmak istediğinizi belirtmediniz."
+
+    header "pshift remove"
+    log "Kaldırılacak: ${packages[*]}"
+    info "Bu işlem geri alınabilir. ostree snapshot mevcut."
+    echo
+    rpm-ostree uninstall "${packages[@]}"
+    echo
+    log "Kaldırıldı."
+    info "Sistem bir sonraki önyüklemede güncel olacak."
+}
+
+cmd_update() {
+    header "pshift update"
+    log "Sistem güncellemeleri kontrol ediliyor..."
+    info "gerçeklik yamaları aranıyor."
+    echo
+    rpm-ostree upgrade
+    echo
+    log "Güncelleme tamamlandı."
+    info "Yeni deployment hazır. Yeniden başlatmak için: sudo systemctl reboot"
+    info "Ertelemek için: devam edin. sistem sabırlı."
+}
+
+cmd_status() {
+    header "pshift status"
+    log "Sistem durumu:"
+    echo
+    rpm-ostree status
+    echo
+    log "Entropi seviyesi: nominal."
+}
+
+cmd_rollback() {
+    header "pshift rollback"
+    warn "Önceki gerçekliğe dönülüyor."
+    info "Mevcut deployment: korunuyor."
+    info "Önceki deployment: aktif edilecek."
+    echo
+    rpm-ostree rollback
+    echo
+    log "Rollback tamamlandı."
+    info "Yeniden başlatmak için: sudo systemctl reboot"
+}
+
+cmd_search() {
+    local query="${1:-}"
+    [[ -z "$query" ]] && die "Arama terimi belirtmediniz."
+
+    header "pshift search"
+    log "Aranıyor: $query"
+    info "Tüm repolar taranıyor. bu biraz zaman alabilir."
+    echo
+    # dnf5 or dnf search
+    if command -v dnf5 &>/dev/null; then
+        dnf5 search "$query"
+    elif command -v dnf &>/dev/null; then
+        dnf search "$query"
+    else
+        die "dnf bulunamadı. Arama yapılamıyor."
+    fi
+}
+
+cmd_flatpak() {
+    local action="${1:-}"
+    shift || true
+
+    case "$action" in
+        install)
+            log "Flatpak kuruluyor: $*"
+            info "Sandbox içinde çalışacak."
+            info "Bu özgürlüğün düzenli versiyonu. ya da hapis. ikisi de doğru."
+            echo
+            flatpak install flathub "$@"
+            ;;
+        remove)
+            log "Flatpak kaldırılıyor: $*"
+            flatpak uninstall "$@"
+            ;;
+        update)
+            log "Flatpak uygulamaları güncelleniyor..."
+            flatpak update
+            ;;
+        list)
+            flatpak list --app
+            ;;
+        *)
+            die "Bilinmeyen flatpak komutu: $action. (install/remove/update/list)"
+            ;;
+    esac
+}
+
+cmd_help() {
+    echo -e "${BOLD}${VIOLET}pshift${RESET} ${DIM}v${VERSION}${RESET} — PhaseShift Linux paket yöneticisi"
+    echo
+    echo -e "  ${CYAN}pshift install${RESET}  <paket>     Paket kur"
+    echo -e "  ${CYAN}pshift remove${RESET}   <paket>     Paket kaldır"
+    echo -e "  ${CYAN}pshift update${RESET}               Sistemi güncelle"
+    echo -e "  ${CYAN}pshift status${RESET}               Deployment durumu"
+    echo -e "  ${CYAN}pshift rollback${RESET}             Önceki versiyona dön"
+    echo -e "  ${CYAN}pshift search${RESET}   <sorgu>     Paket ara"
+    echo -e "  ${CYAN}pshift flatpak${RESET}  <eylem>     Flatpak yönetimi"
+    echo
+    echo -e "  ${DIM}Reality is just a suggestion.${RESET}"
+}
+
+# ── Entry point ──────────────────────────────────────────────────────────────
+
+case "${1:-}" in
+    install)   shift; cmd_install "$@" ;;
+    remove|uninstall) shift; cmd_remove "$@" ;;
+    update|upgrade)   cmd_update ;;
+    status)    cmd_status ;;
+    rollback)  cmd_rollback ;;
+    search)    shift; cmd_search "$@" ;;
+    flatpak)   shift; cmd_flatpak "$@" ;;
+    version|--version) echo "pshift v${VERSION}" ;;
+    help|--help|-h|"") cmd_help ;;
+    *)
+        warn "Bilinmeyen komut: $1"
+        echo
+        cmd_help
+        exit 1
+        ;;
+esac
